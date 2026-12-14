@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Catálogo Sintético de Recursos de Ciencia de Datos</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; }
+    .controls { margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Catálogo Sintético de Ciencia de Datos (Práctica Local sin PII)</h1>
+  <p id="aviso">Datos 100% ficticios para practicar Selenium 4 y BeautifulSoup de forma offline.</p>
+
+  <div class="controls">
+    <label for="busqueda">Buscar tema:</label>
+    <input id="busqueda" name="q" type="text" placeholder="Ej. Python, SQL, ML" />
+    <button id="btn-filtrar" type="button" onclick="filtrarTabla()">Filtrar</button>
+    <button id="btn-limpiar" type="button" onclick="limpiarFiltro()">Mostrar todos</button>
+  </div>
+
+  <p id="resumen">Mostrando <span id="total">6</span> recursos.</p>
+
+  <table id="tabla-recursos">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Título</th>
+        <th>Categoría</th>
+        <th>Nivel</th>
+        <th>Duración (h)</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const RECURSOS = [
+      { id: "R-101", titulo: "Fundamentos de Python 3.12", categoria: "Programación", nivel: "Básico", horas: 8 },
+      { id: "R-102", titulo: "Limpieza Tabular con Pandas", categoria: "Datos", nivel: "Intermedio", horas: 10 },
+      { id: "R-103", titulo: "Consultas Analíticas con SQL", categoria: "Bases de Datos", nivel: "Básico", horas: 6 },
+      { id: "R-104", titulo: "Clasificación y Pipelines en Scikit-learn", categoria: "Machine Learning", nivel: "Intermedio", horas: 12 },
+      { id: "R-105", titulo: "Procesamiento de Texto con NLTK", categoria: "NLP", nivel: "Avanzado", horas: 9 },
+      { id: "R-106", titulo: "Automatización Responsable con Selenium", categoria: "Web Scraping", nivel: "Intermedio", horas: 7 }
+    ];
+
+    function renderTabla(datos) {
+      const tbody = document.querySelector("#tabla-recursos tbody");
+      tbody.innerHTML = "";
+      datos.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${item.id}</td><td class="titulo">${item.titulo}</td><td>${item.categoria}</td><td>${item.nivel}</td><td>${item.horas}</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("total").textContent = String(datos.length);
+    }
+
+    function filtrarTabla() {
+      const q = document.getElementById("busqueda").value.trim().toLowerCase();
+      const filtrados = RECURSOS.filter(
+        (r) => r.titulo.toLowerCase().includes(q) || r.categoria.toLowerCase().includes(q)
+      );
+      renderTabla(filtrados);
+    }
+
+    function limpiarFiltro() {
+      document.getElementById("busqueda").value = "";
+      renderTabla(RECURSOS);
+    }
+
+    renderTabla(RECURSOS);
+  </script>
+</body>
+</html>
