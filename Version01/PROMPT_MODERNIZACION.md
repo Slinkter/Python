@@ -28,53 +28,69 @@ Fuera de alcance: `Version02`, `Version03`, `Practiva`.
 
 ## 3. Tareas (fases con checklist)
 
-### Roles
-- **Orquestador (tú)**: planifica, verifica informes, edita archivos. Es el único que escribe.
-- **Subagentes `haiku`** (tipo `Explore`, solo lectura): uno por sesión. Leen y reportan.
+### Quién hace qué
+- **Orquestador (planifica con Gemini 4 Neon)**: planifica, lanza sus propios subagentes, consolida y es el
+  único que escribe `DIAGNOSTICO.md`, `README.md` y `CHANGELOG.md`.
+- **Subagentes de Gemini, en paralelo**: uno por sesión. Cada uno diagnostica, corrige y
+  verifica **solo su carpeta**, y escribe su informe en `informes/sesionN.md`.
+- Si no puedes lanzar subagentes en paralelo, dilo antes de empezar; no lo simules.
+
+| Subagente | Carpetas |
+|---|---|
+| A | `sesion0` + `sesion1` |
+| B | `sesion2` |
+| C | `sesion3` (incluye flask, django, scrapy) |
+| D | `sesion4` |
+| E | `sesion5` |
+| F | `sesion6` |
 
 Formato obligatorio de cada hallazgo:
 `archivo | celda N | evidencia literal | categoría (CORREGIR, ACTUALIZAR, REESCRIBIR, ELIMINAR, DATOS) | propuesta | confianza`
-Un hallazgo sin evidencia literal se descarta. Antes de aplicar uno, abre la celda y confírmalo.
+Un hallazgo sin evidencia literal se descarta.
+
+### Entorno
+Usar el entorno mamba `ds-312` (`mamba run -n ds-312 <comando>`). No crear otro entorno.
+Si faltan paquetes (hoy faltan, entre otros, `ruff`, `nltk`, `xlrd` y `tables`), listarlos
+y pedir aprobación antes de instalarlos con `mamba install -n ds-312`.
+
+### Barra de progreso (obligatoria)
+Al terminar cada paso, ejecutar:
+`mamba run -n ds-312 python progreso.py marcar <sesionN> <diagnostico|reescrito|verificado>`
+La preparación y el cierre se marcan con `marcar general preparacion` y `marcar general cierre`.
+Marcar solo lo realmente terminado. Además, escribir en el chat una línea por cada avance.
 
 ### Fase 0 — Preparación
-- [ ] Crear la rama `modernizacion-2026`. No tocar los cambios ajenos ya presentes (`Version04`, `Practiva`).
-- [ ] Crear `pyproject.toml` y un entorno con `uv`, Python 3.12.
-- [ ] Crear el skill `.claude/skills/modernizar-notebook/SKILL.md` con el estándar del bloque 5.
-- [ ] Crear un hook `PostToolUse` (matcher `Edit|Write|NotebookEdit`) en `.claude/settings.json`
-      que valide con `nbformat.validate` todo `.ipynb` editado y salga con código 2 si es inválido.
-- [ ] Extraer código y markdown de cada notebook a texto plano (sin outputs) en el scratchpad,
-      para que los subagentes gasten menos tokens.
+- [ ] Confirmar la rama `modernizacion-2026`. No tocar los cambios ajenos (`version04`, `Practiva`).
+- [ ] Crear `environment.yml` a partir de `ds-312`.
+- [ ] Marcar `general preparacion`.
 
-### Fase 1 — Diagnóstico (subagentes en paralelo)
-- [ ] Subagente A: sesion0 + sesion1
-- [ ] Subagente B: sesion2
-- [ ] Subagente C: sesion3 (incluye flask, django, scrapy)
-- [ ] Subagente D: sesion4
-- [ ] Subagente E: sesion5
-- [ ] Subagente F: sesion6
-- [ ] Orquestador: verificar y consolidar en `DIAGNOSTICO.md`
-- [ ] **PARAR**: presentar el diagnóstico y la lista de borrados/movimientos, y esperar aprobación.
+### Fase 1 — Diagnóstico (A–F en paralelo, sin modificar notebooks)
+- [ ] A  - [ ] B  - [ ] C  - [ ] D  - [ ] E  - [ ] F
+- [ ] Orquestador: consolidar en `DIAGNOSTICO.md`.
+- [ ] **PARAR**: presentar el diagnóstico, los borrados/movimientos y los paquetes por
+      instalar, y esperar aprobación.
 
-### Fase 2 — Datos y rutas
+### Fase 2 — Datos y rutas (orquestador, antes de paralelizar)
 - [ ] Inventariar cada dataset: existe, abre, filas/columnas, quién lo usa.
 - [ ] Reparar rutas con `pathlib`, relativas al notebook.
 - [ ] Dato faltante: (a) descargar de una fuente oficial verificada, con URL, licencia y checksum;
       (b) si no existe, generarlo con semilla fija y marcarlo como **sintético**;
       (c) si no es posible, documentarlo como pendiente.
-- [ ] Unificar duplicados y mover archivos con `git mv`, actualizando las referencias.
+- [ ] Unificar duplicados (afectan a E y F) y mover con `git mv`, actualizando referencias.
 
-### Fase 3 — Reescritura (una sesión a la vez, en orden 1→6)
-Para cada sesión ejecutar el **agentic loop**:
+### Fase 3 — Reescritura (A–F en paralelo)
+Cada subagente repite este **agentic loop** por notebook:
 1. **Plan**: qué celdas cambian y por qué.
-2. **Contexto**: leer el notebook completo; consultar la documentación actual (Context7).
+2. **Contexto**: leer el notebook completo y consultar la documentación actual.
 3. **Acción**: editar.
 4. **Verificación**: ejecutar en limpio. Si falla, corregir (máximo 3 intentos; luego reportar).
-- [ ] sesion1  - [ ] sesion2  - [ ] sesion3  - [ ] sesion4  - [ ] sesion5  - [ ] sesion6
+- [ ] A  - [ ] B  - [ ] C  - [ ] D  - [ ] E  - [ ] F
 
 ### Fase 4 — Cierre
-- [ ] Ejecutar todos los notebooks en un entorno limpio.
+- [ ] Ejecutar todos los notebooks con el kernel de `ds-312`.
 - [ ] README por sesión y README general.
 - [ ] `CHANGELOG.md`: qué se corrigió, eliminó, sustituyó y qué queda pendiente.
+- [ ] Marcar `general cierre`.
 
 ## 4. Restricciones
 
@@ -95,8 +111,8 @@ Referencias para contrastar conceptos:
 
 ## 5. Resultado esperado
 
-Repositorio mantenible y ejecutable con estándares de 2026: Python 3.12, `uv` con versiones
-fijadas en lockfile, `ruff`, `pathlib`, f-strings, semillas fijas, `Pipeline` de scikit-learn.
+Repositorio mantenible y ejecutable con estándares de 2026: Python 3.12, entorno `ds-312`
+descrito en `environment.yml`, `ruff`, `pathlib`, f-strings, semillas fijas, `Pipeline` de scikit-learn.
 
 Cada notebook conserva su contenido y añade:
 1. Objetivos de la sesión (al inicio).
@@ -116,3 +132,28 @@ Cada notebook conserva su contenido y añade:
 - [ ] Informe final: hecho / no hecho / no verificado, por sesión.
 
 **Empieza por las fases 0 y 1 y detente en el punto de aprobación.**
+
+---
+
+## Cómo lanzarlo (para la persona, no para el modelo)
+
+Terminal 1, la barra de progreso:
+
+```bash
+cd ~/Documents/GitHub/Datajupyer/Version01
+~/miniforge3/envs/ds-312/bin/python progreso.py ver
+```
+
+Terminal 2, Gemini en modo interactivo para poder aprobar permisos:
+
+```bash
+cd ~/Documents/GitHub/Datajupyer/Version01
+# En /model, elegir Orchestrator: Planner Gemini 4 Neon (high), Executor Gemini 4 Hydrogen (high)
+agy --model gemini-pro-orchestrator-neon --mode accept-edits \
+  -i "Lee PROMPT_MODERNIZACION.md y ejecútalo."
+```
+
+Al final, Claude revisa: diff por carpeta, ejecución propia de los notebooks, URLs y APIs
+nuevas, y que no haya desaparecido contenido del profesor original.
+
+Este flujo envía el contenido del repo a Google: revisar antes los `.xlsx`.
